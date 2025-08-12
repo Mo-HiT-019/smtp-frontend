@@ -7,13 +7,21 @@ import api from "../services/axios";
 const LogsPage = () => {
   const { recordId } = useParams();
   const [logs, setLogs] = useState([]);
+  const [record, setRecord]=useState(null);
 
   useEffect(() => {
     const fetchLogs = async () => {
       try {
         const res = await api.get(`/smtp/logs/record/${recordId}`);
+
+        console.log("REs",res.data)
         
-        setLogs(res.data);
+       
+        setRecord(res.data.record);
+        setLogs(res.data.logs);
+        console.log("Heeeded",logs)
+       
+       
 
        
         
@@ -24,16 +32,28 @@ const LogsPage = () => {
     fetchLogs();
   }, [recordId]);
 
+   
+        if(record){
+           console.log("record",record? record.name :"Not fou")
+        }
+
+
    //console.log("One",logs[0].smtpRecord.name)
+   //console.log("Record",record)
 
 
   return (
     <div className="min-h-screen bg-gray-100">
       <Header />
       <div className="max-w-4xl mx-auto p-6">
-        <h1 className="text-2xl font-semibold text-gray-800 mb-6">
-          Logs for Record ID: <span className="text-blue-600">{recordId}</span>
-        </h1>
+        <div className="bg-gray-800 h-auto flex flex-col justify-start border-x-4 border-blue-700 p-4 rounded-lg justify-between mb-2">
+          <h1 className="text-2xl font-semibold text-white mb-2">
+          Logs for the record : <span className="text-blue-700">{record?.name}</span>
+         </h1>
+         <span className="text-white">From : {record?.fromEmail}</span>
+         <span className="text-white">To : {record?.toEmail}</span>
+        </div>
+        
 
         {logs.length === 0 ? (
           <div className="text-center text-gray-600 mt-10">

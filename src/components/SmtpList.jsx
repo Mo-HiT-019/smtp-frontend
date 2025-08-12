@@ -2,10 +2,15 @@ import { useState } from 'react';
 import api from '../services/axios';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
+import DeleteIcon from './icons/DeleteIcon';
+
 
 const SmtpList = ({ records }) => {
-  const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const recordsPerPage = 5;
 
   const handleDelete = async (id) => {
     const confirm = window.confirm('Are you sure you want to delete this config?');
@@ -45,33 +50,43 @@ const SmtpList = ({ records }) => {
     navigate(`/smtp/${id}`);
   };
 
-  const handlelogs = (id) => {
+  const handleLogs = (id) => {
     navigate(`/logs/${id}`);
   };
 
-  const filteredRecords = records.filter((record) =>
 
+  const filteredRecords = records.filter((record) =>
     record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.fromEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    record.fromEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
     record.toEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
     record.smtpHost.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+
+  const indexOfLastRecord = currentPage * recordsPerPage;
+  const indexOfFirstRecord = indexOfLastRecord - recordsPerPage;
+  const currentRecords = filteredRecords.slice(indexOfFirstRecord, indexOfLastRecord);
+  const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
 
   return (
     <div className="bg-white p-8 rounded-lg shadow-2xl mx-auto my-12 font-sans w-full">
       <h2 className="text-3xl font-bold text-center text-gray-800 mb-6">SMTP Configurations</h2>
 
-      <div className="mb-6">
+   
+      <div className="mb-4 flex justify-center">
         <input
           type="text"
-          placeholder="Search by Name, Mail, Port ...."
+          placeholder="Search SMTP..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1); 
+          }}
+          className="border border-gray-300 rounded-lg p-2 w-1/2 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
 
-      {filteredRecords.length === 0 ? (
+      {currentRecords.length === 0 ? (
         <p className="text-center text-gray-500 text-lg">No SMTP records found.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200">
@@ -88,7 +103,7 @@ const SmtpList = ({ records }) => {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredRecords.map((record) => (
+              {currentRecords.map((record) => (
                 <tr key={record.id} className="hover:bg-gray-50 transition-colors duration-150">
                   <td className="p-4 whitespace-nowrap text-gray-900 font-medium">{record.name}</td>
                   <td className="p-4 whitespace-nowrap text-gray-700">{record.fromEmail}</td>
@@ -104,27 +119,29 @@ const SmtpList = ({ records }) => {
                     <div className="flex space-x-2">
                       <button
                         onClick={() => handleTest(record.id)}
-                        className="bg-green-700 text-white rounded-lg p-2 px-4 hover:text-white hover:bg-black transition-colors duration-600 ease-in-out"
+                        className="bg-green-700 text-white rounded-lg p-1 px-3 hover:text-white hover:bg-black transition-colors duration-150 ease-in-out"
                       >
                         Test
                       </button>
                       <button
                         onClick={() => handleView(record.id)}
-                        className="bg-blue-700 text-white rounded-lg p-2 px-4 hover:bg-blue-900 transition-colors duration-150"
+                        className="bg-blue-700 text-white rounded-lg p-1 px-3 hover:bg-blue-900 transition-colors duration-150"
                       >
                         View
                       </button>
+                      
                       <button
-                        onClick={() => handleDelete(record.id)}
-                        className="bg-red-700 text-white rounded-lg p-2 px-4 hover:bg-red-900 transition-colors duration-150"
-                      >
-                        Delete
-                      </button>
-                      <button
-                        onClick={() => handlelogs(record.id)}
-                        className="bg-amber-600 text-white rounded-lg p-2 px-4 hover:bg-red-900 transition-colors duration-150"
+                        onClick={() => handleLogs(record.id)}
+                        className="bg-amber-600 text-white rounded-lg p-1 px-3 hover:bg-red-900 transition-colors duration-150"
                       >
                         Logs
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(record.id)}
+                        className=" text-red-600  hover:text-red-900 transition-colors duration-150"
+                      >
+                        <DeleteIcon/>
                       </button>
                     </div>
                   </td>
@@ -132,6 +149,37 @@ const SmtpList = ({ records }) => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+    
+      {totalPages > 1 && (
+        <div className="flex justify-center mt-4 space-x-2">
+          <button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage((prev) => prev - 1)}
+            className={`px-4 py-2 border rounded-lg ${currentPage === 1 ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-white hover:bg-gray-100'}`}
+          >
+            Previous
+          </button>
+
+          {[...Array(totalPages)].map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => setCurrentPage(idx + 1)}
+              className={`px-4 py-2 border rounded-lg ${currentPage === idx + 1 ? 'bg-black text-white' : 'bg-white hover:bg-gray-100'}`}
+            >
+              {idx + 1}
+            </button>
+          ))}
+
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage((prev) => prev + 1)}
+            className={`px-4 py-2 border rounded-lg ${currentPage === totalPages ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-white hover:bg-gray-100'}`}
+          >
+            Next
+          </button>
         </div>
       )}
     </div>
